@@ -408,7 +408,13 @@ h2,h3{font-family:var(--serif);font-weight:770;letter-spacing:-.035em;line-heigh
 .actions{grid-column:1/-1;justify-content:center;gap:18px;margin:clamp(22px,3.8vh,44px) auto clamp(28px,4.6vh,52px)}
 .action{font-size:16px;gap:11px;padding:11px 22px;min-width:190px}
 .action .icon{width:34px;height:34px}
-.history{color:#fff9eb;background:#203d34;border:var(--line);border-radius:17px;padding:0 25px 9px;overflow:hidden}
+.log-toggle{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:-8px}
+.log-toggle:before,.log-toggle:after{content:"";height:1px;width:clamp(44px,9vw,100px);background:#d7c9b0}
+#moreBtn{min-height:44px;padding:0 14px;gap:7px;border-radius:22px;color:var(--green);font-size:15px}
+#moreBtn:hover{background:#f7ecd5}
+#moreBtn .icon{width:17px;height:17px;transition:transform .18s ease}
+#moreBtn[aria-expanded=true] .icon{transform:rotate(180deg)}
+.history{color:#fff9eb;background:#203d34;border:var(--line);border-radius:17px;margin-top:12px;padding:0 25px 9px;overflow:hidden;scroll-margin-bottom:16px}
 .log-top{gap:18px;min-height:60px;border-bottom:1px solid #ffffff3b}
 .log-top h2{gap:11px;font-size:21px;letter-spacing:-.025em;font-weight:690}
 .log-top h2 .icon{width:22px;height:22px;color:#faecbc}
@@ -634,11 +640,11 @@ legend{font-weight:750;margin-bottom:8px;font-size:14px;padding:0}
   .editing .ticket{padding-block:8px 10px}
   .editing .ticket-top{padding-bottom:7px}
   .editing #yamlInfo{min-height:31px;padding-block:6px}
-  .editing+.history .log-top{min-height:45px}
+  .editing~.history .log-top{min-height:45px}
 }
 @media(max-width:715px){
   #resourceYaml{font-size:clamp(11.5px,3.55vw,14px);padding:13px 10px}
-  .editing+.history .monitor{display:none}
+  .editing~.history .monitor{display:none}
   .log-controls{gap:14px}
   .log-controls .plain{font-size:13px}
 }
@@ -699,7 +705,7 @@ legend{font-weight:750;margin-bottom:8px;font-size:14px;padding:0}
   .editing .receipt .order-pick{font-size:13px}
 }
 @media(max-width:590px) {
-  .editing+.history #yamlBtn{display:none}
+  .editing~.history #yamlBtn{display:none}
   .log-controls .plain{font-size:12px;gap:5px}
   .ticket-top{gap:3px}
   .order-pick{width:auto;letter-spacing:0;font-size:clamp(10px,2.52vw,13px)}
@@ -1206,7 +1212,10 @@ legend{font-weight:750;margin-bottom:8px;font-size:14px;padding:0}
       <button class="button action" id="removeBtn"><svg class="icon empty" aria-hidden="true"><use href="#i-empty"></use></svg><span>Remove pizza</span></button>
     </div>
   </div>
-  <section class="history" aria-labelledby="logTitle">
+  <div class="log-toggle">
+    <button id="moreBtn" type="button" aria-controls="operatorLog" aria-expanded="false" title="Show operator log"><span>More</span><svg class="icon down" aria-hidden="true"><use href="#i-down"></use></svg></button>
+  </div>
+  <section class="history" id="operatorLog" aria-labelledby="logTitle" hidden>
     <div class="log-top">
       <h2 id="logTitle"><svg class="icon terminal" aria-hidden="true"><use href="#i-terminal"></use></svg>Operator log</h2>
       <span class="monitor" id="monitor">Watching</span>
@@ -1589,16 +1598,29 @@ function showMenu() {
   $('denied').hidden = true;
   $('orderDialog').showModal();
 }
+function setLogOpen(open) {
+  const toggle = $('moreBtn');
+  $('operatorLog').hidden = !open;
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.querySelector('span').textContent = open ? 'Less' : 'More';
+  toggle.title = open ? 'Hide operator log' : 'Show operator log';
+  if(open) {
+    $('events').scrollTop = 0;
+    $('operatorLog').scrollIntoView({block:'nearest', behavior:reducedMotion.matches?'instant':'smooth'});
+  }
+}
 function reset() {
   for(const o of orders.values()) stop(o);
   orders.clear();
   $('orderPicker').replaceChildren();
   $('events').replaceChildren();
+  setLogOpen(false);
   auto = true;
   editing = false;
   place('Margherita',{example:true});
 }
 
+$('moreBtn').onclick = () => setLogOpen($('operatorLog').hidden);
 $('autoBtn').onclick = toggleAuto;
 $('manualBtn').onclick = ()=>{ if(!auto) apply(current); };
 $('removeBtn').onclick = ()=>changePizza('pizza');
